@@ -1,0 +1,43 @@
+# Film the live sites for the demo video (clean browser, real free model) and save the
+# footage to the `recordings` branch. Run by hand from the Actions tab. Uses no secrets;
+# GITHUB_TOKEN may write only to this repository's contents.
+name: Record demo footage
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: record
+  cancel-in-progress: false
+
+jobs:
+  record:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.63.0 && python -m playwright install --with-deps chromium && sudo apt-get install -y ffmpeg fonts-inter >/dev/null || true
+      - name: Film the sites
+        run: python tests/record.py /tmp/rec
+      - name: Make an MP4 for each shot
+        if: always()
+        run: python tools/frames_to_mp4.py /tmp/rec /tmp/rec/mp4
+      - name: Save the footage to the recordings branch
+        if: always()
+        run: |
+          mkdir -p /tmp/out/footage && cp /tmp/rec/mp4/*.mp4 /tmp/rec/mp4/shots.json /tmp/rec/marks.json /tmp/out/footage/ 2>/dev/null || true
+          cp -r /tmp/rec/stills /tmp/out/footage/stills 2>/dev/null || true
+          cp /tmp/rec/answers.txt /tmp/out/footage/ 2>/dev/null || true
+          cd /tmp/out
+          git init -q -b recordings
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "Demo footage from run ${{ github.run_id }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" recordings
