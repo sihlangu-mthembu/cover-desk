@@ -177,7 +177,7 @@ export class DeskPage {
     wrap.append(table);
     box.append(wrap);
     box.append(this.el("p", c.recommendation, "recommendation"));
-    if (c.unanswered) box.append(this.el("p", `Not found out: ${c.unanswered}`, "muted"));
+    if (c.unanswered && !/^\s*(none|n\/a|nothing|-)?\.?\s*$/i.test(c.unanswered)) box.append(this.el("p", `Not found out: ${c.unanswered}`, "muted"));
     box.append(this.el("p", `Saved ${c.saved_at.slice(0, 16).replace("T", " ")} UTC. A comparison of published cover, not financial advice. All insurers here are fictional.`, "muted"));
   }
 
