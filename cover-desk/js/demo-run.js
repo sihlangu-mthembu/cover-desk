@@ -77,7 +77,7 @@ export class DemoRun {
 
   accident() {
     this.start();
-    this.doc.querySelector("#ns-new")?.click();
+    this.doc.querySelector("#ns-newchat")?.click();
     this.fill("#incident-form", { incident_date: new Date().toISOString().slice(0, 10), ...INCIDENT });
     this.send(ASK_ACCIDENT);
   }

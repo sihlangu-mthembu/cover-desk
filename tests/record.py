@@ -122,14 +122,15 @@ async def allow_cards(page, count, label):
     return allowed
 
 
-async def wait_answer(page, needle, timeout=240):
-    """Wait until the latest assistant answer contains `needle` and the turn has ended."""
+async def wait_answer(page, needle, timeout=240, rows=0):
+    """Wait until the turn has ended with an answer containing `needle` (and, if asked, a comparison)."""
     deadline = time.time() + timeout
     while time.time() < deadline:
-        busy = await page.locator(".ns-turn-status").count()
+        busy = await page.locator(".ns-turn-status").count() or await page.locator("#ns-send[disabled]").count()
         last = page.locator("#ns-msgs .ns-msg.bot:not(.ns-consent):not(.ns-turn-status)").last
         text = await last.inner_text() if await last.count() else ""
-        if needle in text and not busy:
+        enough = await page.locator("#comparison tbody tr").count() >= rows
+        if needle in text and enough and not busy and await page.locator("#ns-msgs .ns-msg.user").count():
             return text
         await page.wait_for_timeout(700)
     return None
@@ -172,7 +173,9 @@ async def main():
         await glide(page, page.locator("#ns-send"))
         mark("compare sent")
         await allow_cards(page, 3, "compare")
-        answer = await wait_answer(page, "")
+        answer = await wait_answer(page, "", rows=3)
+        await page.wait_for_timeout(1500)
+        answer = await wait_answer(page, "", rows=3)
         mark("compare answered")
         await page.wait_for_timeout(2500)
         await page.locator("#assistant").screenshot(path=f"{OUT}/stills/chat-compare.png")
@@ -188,7 +191,8 @@ async def main():
         await scroll_to(page, "#accident")
         today = date.today().isoformat()
         await page.locator("#incident-form [name=incident_date]").fill(today)
-        await typed(page, "#incident-form [name=incident_time]", "0815", 90)
+        await glide(page, page.locator("#incident-form [name=incident_time]"))
+        await page.locator("#incident-form [name=incident_time]").fill("08:15")
         await chosen(page, "#incident-form [name=area]", "harbourside")
         await typed(page, "#incident-form [name=vehicles_involved]", "2", 90)
         await typed(page, "#incident-form [name=description]", "I was stopped at the lights on Quay Street and the car behind hit the back of mine.", 18)
@@ -196,7 +200,7 @@ async def main():
             await chosen(page, f"#incident-form [name={name}]", value)
         mark("accident notes filled")
         await scroll_to(page, "#assistant")
-        await glide(page, page.locator("#ns-new"))
+        await glide(page, page.locator("#ns-newchat"))
         await typed(page, "#ns-input", "I was rear-ended today. Please file my claim and tell the other driver's insurer.")
         await glide(page, page.locator("#ns-send"))
         mark("accident sent")
