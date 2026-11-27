@@ -1,0 +1,118 @@
+/* Cover Desk: an independent desk that reads the small print. Cool paper, deep ink,
+   and one highlighter yellow used only to mark clauses and the small print. */
+:root {
+  --ink: #1d2030;
+  --primary: #20243a;
+  --primary-dark: #12152a;
+  --link: #2f4ccf;
+  --mark: #ffe066;
+  --paper: #f6f7f5;
+  --card: #ffffff;
+  --line: #d9dbe1;
+  --field-line: #7d8191;
+  --muted: #545869;
+  --radius: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.55 var(--font); }
+a { color: var(--link); text-underline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+h1, h2, h3 { line-height: 1.15; letter-spacing: -0.015em; }
+h1 { font-size: clamp(2.1rem, 5vw, 3.4rem); font-weight: 800; margin: 0 0 16px; max-width: 18ch; }
+h2 { font-size: 1.65rem; font-weight: 750; margin: 0 0 12px; }
+main { max-width: 1080px; margin: 0 auto; padding: 0 24px 48px; }
+main > section { padding-top: 48px; }
+mark { background: linear-gradient(transparent 38%, var(--mark) 38%, var(--mark) 88%, transparent 88%); color: inherit; padding: 0 2px; }
+.muted { color: var(--muted); font-size: 0.92em; }
+code { font-size: 0.86em; overflow-wrap: anywhere; }
+
+.site-header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 14px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+.brand { display: inline-flex; align-items: center; gap: 10px; color: var(--ink); text-decoration: none; font-weight: 800; font-size: 1.2rem; letter-spacing: -0.02em; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.site-header nav a { color: var(--ink); text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
+.site-header nav a:hover { border-bottom-color: var(--mark); }
+.demo-banner { margin: 0; padding: 8px 24px; background: #eceef3; color: var(--ink); font-size: 0.88rem; text-align: center; }
+
+.hero { padding-top: 64px; }
+.hero .lead { font-size: 1.25rem; max-width: 62ch; margin: 0 0 28px; }
+.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.steps li { counter-increment: step; position: relative; padding: 18px 18px 18px 58px; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.steps li::before { content: counter(step); position: absolute; left: 18px; top: 16px; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 0.9rem; }
+
+.insurer-cards { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.insurer-cards li { display: flex; flex-direction: column; gap: 6px; padding: 18px; background: var(--card); border: 1px solid var(--line); border-top: 5px solid var(--brand); border-radius: var(--radius); }
+.insurer-cards a { color: var(--ink); font-size: 1.1rem; }
+
+.panel { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 16px; }
+.field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 10px; }
+label, legend { font-weight: 600; font-size: 0.93rem; }
+input, select, textarea { font: inherit; padding: 9px 10px; border: 1px solid var(--field-line); border-radius: 6px; background: #fff; color: var(--ink); width: 100%; }
+fieldset { border: 0; padding: 0; margin: 8px 0 16px; }
+legend { margin-bottom: 8px; }
+.priorities label { display: inline-flex; align-items: center; gap: 6px; margin: 0 18px 8px 0; font-weight: 400; }
+.priorities input { width: auto; }
+button { font: 600 1rem var(--font); padding: 11px 20px; border-radius: 8px; border: 2px solid var(--primary); background: var(--primary); color: #fff; cursor: pointer; }
+button:hover { background: var(--primary-dark); border-color: var(--primary-dark); }
+
+#comparison .empty { padding: 24px; border: 2px dashed var(--line); border-radius: var(--radius); color: var(--muted); }
+.table-wrap { overflow-x: auto; }
+.compare-table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); }
+.compare-table th, .compare-table td { text-align: left; padding: 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.compare-table thead th { font-size: 0.85rem; color: var(--muted); font-weight: 600; white-space: nowrap; }
+.compare-table .num { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.compare-table mark.clause { font-size: 0.85em; white-space: nowrap; }
+.recommendation { font-size: 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; margin-top: 16px; }
+
+.site-footer { border-top: 1px solid var(--line); padding: 24px; max-width: 1080px; margin: 0 auto; font-size: 0.92rem; }
+
+/* Assistant layout, from the agentify-website skill's assistant.css. */
+.assistant { margin-top: 8px; }
+#agent-app {
+  --ns-font: var(--font);
+  --ns-bg: #ffffff;
+  --ns-fg: var(--ink);
+  --ns-primary: var(--primary);
+  --ns-accent: #3a4170;
+  --ns-border: var(--line);
+  --ns-panelbg: #ffffff;
+  --ns-msgbg: #eef0f6;
+  --ns-muted: var(--muted);
+}
+.assistant-panels { display: grid; grid-template-columns: minmax(0, 1fr) 240px; gap: 16px; margin-top: 16px; }
+#agent-app.ns-composed-app [data-ns-slot="chat"] { height: 720px; }
+#agent-app .ns-chat { background: var(--ns-bg); }
+#agent-app input[type="checkbox"], #agent-app input[type="radio"] { width: auto; }
+#agent-app .ns-header { flex-wrap: wrap; }
+#agent-app .ns-settings-body label { margin: 4px 0; font-weight: 400; }
+#agent-app .ns-w-label { font-family: inherit; }
+#agent-app .ns-widget label { margin: 0; }
+#agent-app .ns-w-radio label, #agent-app .ns-w-multi label, #agent-app .ns-w-toggle { font-weight: 400; }
+#agent-app .ns-w-toggle { font-size: 13px; }
+#agent-app button { margin: 0; font-size: 14px; padding: 6px 12px; border-width: 1px; }
+#agent-app .ns-w-choice { color: var(--ns-fg); }
+#agent-app .ns-devtoggle:not(.on):hover, #agent-app .ns-modal-close:hover { background: transparent; }
+#agent-app .ns-w-choice:disabled:hover { background: #fafbfc; }
+#agent-app .ns-consent { background: #fffbeb; }
+#agent-app .ns-msgs:has(.ns-consent-actions) > .ns-turn-status { display: none; }
+#agent-app .ns-msg { overflow-wrap: break-word; }
+#agent-app .ns-consent-actions { flex-wrap: wrap; }
+#agent-app .ns-consent-actions button { white-space: nowrap; }
+body > dialog h2 { margin: 0 0 12px; font: 700 1.25em system-ui, sans-serif; }
+body > dialog button { margin-right: 8px; }
+.assistant-review { max-width: 640px; width: 85%; max-height: 85vh; overflow: auto; border: 1px solid #888; border-radius: 12px; padding: 24px; font: 16px system-ui, sans-serif; }
+.assistant-review dl { display: grid; grid-template-columns: fit-content(40%) 1fr; gap: 4px 16px; margin: 12px 0; }
+.assistant-review dt { font-weight: 600; }
+.assistant-review dd { margin: 0; overflow-wrap: anywhere; }
+.assistant-review details { margin: 12px 0; }
+.assistant-review pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+.assistant-review .assistant-decline { background: transparent; color: inherit; border: 1px solid currentColor; }
+@media (max-width: 760px) {
+  body { font-size: 16px; }
+  .assistant-panels { grid-template-columns: 1fr; }
+  .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
+  .assistant-review dd { margin-bottom: 8px; }
+}
