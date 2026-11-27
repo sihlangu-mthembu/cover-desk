@@ -94,8 +94,14 @@ jobs:
             | head -c 4000 || true
       - name: Check the live insurers from Cover Desk's origin
         run: |
-          sleep 20
+          # A new Pages project can take a few minutes to answer on its pages.dev name.
+          check() {
+            node open-cover/check.mjs site "$1" && node vendor/agentify-website/scripts/check_partner.mjs "$1" --origin https://cover-desk.pages.dev
+          }
           for n in https://halvane-mutual.pages.dev/halvane_mutual https://merrow-vale.pages.dev/merrow_vale_assurance https://pebbl-insure.pages.dev/pebbl_car; do
-            node open-cover/check.mjs site "$n"
-            node vendor/agentify-website/scripts/check_partner.mjs "$n" --origin https://cover-desk.pages.dev
+            for try in 1 2 3 4 5 6 7 8; do
+              check "$n" && break
+              [ "$try" = 8 ] && exit 1
+              echo "Not answering yet; trying again in 45 s"; sleep 45
+            done
           done
