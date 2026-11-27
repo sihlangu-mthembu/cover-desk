@@ -1,0 +1,92 @@
+# Build the four sites and the model proxy, test them, and deploy them to Cloudflare.
+# Runs on pushes to main and by hand. It never runs for pull requests, because it uses
+# the Cloudflare token.
+#
+# Repository secrets (Settings > Secrets and variables > Actions), set by the owner:
+#   CLOUDFLARE_API_TOKEN   a token with Workers Scripts:Edit and Cloudflare Pages:Edit
+#   CLOUDFLARE_ACCOUNT_ID  the account id from the Cloudflare dashboard
+# The OpenRouter key is not here: it is a secret on the Worker itself.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Open Cover data checks
+        run: for f in kit/data/*.js; do node open-cover/check.mjs data "$f"; done
+      - name: Build the test sites (runs the agentic web network checks)
+        run: node tools/build.mjs test
+      - name: Unit tests
+        run: node --test "tests/*.test.mjs"
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: End-to-end browser test with a scripted model
+        run: |
+          pip install playwright==1.63.0
+          python -m playwright install --with-deps chromium
+          tests/serve-test.sh > /tmp/servers.log 2>&1 &
+          sleep 3
+          python tests/e2e.py /tmp/e2e
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: /tmp/e2e
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Deploy the model proxy
+        id: proxy
+        working-directory: proxy
+        run: |
+          npx --yes wrangler@4 deploy | tee /tmp/proxy.txt
+          url=$(grep -oE 'https://[a-z0-9.-]+\.workers\.dev' /tmp/proxy.txt | head -1)
+          test -n "$url" || { echo "No workers.dev address in the deploy output"; exit 1; }
+          echo "url=$url/v1" >> "$GITHUB_OUTPUT"
+      - name: Build the production sites
+        env:
+          COVER_DESK_PROXY: ${{ steps.proxy.outputs.url }}
+        run: node tools/build.mjs prod
+      - name: Deploy the four sites to Cloudflare Pages
+        run: |
+          deploy() {
+            npx --yes wrangler@4 pages project create "$2" --production-branch main >/dev/null 2>&1 || true
+            npx --yes wrangler@4 pages deploy "dist/prod/$1" --project-name "$2" --branch main --commit-dirty=true
+          }
+          deploy cover-desk cover-desk
+          deploy halvane halvane-mutual
+          deploy merrow-vale merrow-vale
+          deploy pebbl pebbl-insure
+      - name: Check the live insurers from Cover Desk's origin
+        run: |
+          sleep 20
+          for n in https://halvane-mutual.pages.dev/halvane_mutual https://merrow-vale.pages.dev/merrow_vale_assurance https://pebbl-insure.pages.dev/pebbl_car; do
+            node open-cover/check.mjs site "$n"
+            node vendor/agentify-website/scripts/check_partner.mjs "$n" --origin https://cover-desk.pages.dev
+          done

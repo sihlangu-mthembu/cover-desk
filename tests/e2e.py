@@ -12,6 +12,7 @@ Serve dist/test (tests/serve-test.sh) and run tests/mock-llm.mjs first. The test
      model or an insurer's request.
 """
 import asyncio
+import os
 import json
 import sys
 import urllib.request
@@ -48,7 +49,8 @@ async def main():
     os.makedirs(SHOTS, exist_ok=True)
     failures = []
     async with async_playwright() as p:
-        browser = await p.chromium.launch(executable_path="/usr/bin/google-chrome", args=["--no-sandbox"])
+        chrome = os.environ.get("CHROME") or ("/usr/bin/google-chrome" if os.path.exists("/usr/bin/google-chrome") else None)
+        browser = await p.chromium.launch(executable_path=chrome, args=["--no-sandbox"])
         ctx = await browser.new_context(viewport={"width": 1280, "height": 1000})
         page = await ctx.new_page()
         errors = []

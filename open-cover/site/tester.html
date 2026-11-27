@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Cover tester</title>
+<meta name="description" content="Check a live insurer's agentic website against the Open Cover profile, from your browser.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="open-cover.css">
+<script type="module" src="tester.js"></script>
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="7" fill="#20243a"/><path d="M8 11h18M8 17h11M8 23h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M7 17h13" stroke="#ffd84d" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg><span>Open Cover</span></a>
+  <nav aria-label="Main"><a href="./">The profile</a><a href="./tester.html" aria-current="page">Tester</a><a href="../">Cover Desk</a></nav>
+</header>
+<main>
+  <section class="hero">
+    <h1>Does this insurer speak Open Cover?</h1>
+    <p class="lead">Paste an insurer's agent network address. The tester reads its public files, connects to its action bridge the way any agentic site would, asks for test quotes and checks every answer against the profile. It never files anything.</p>
+    <form id="tester-form" class="panel">
+      <div class="field"><label for="url">Agent network address</label><input id="url" name="url" type="url" required placeholder="https://insurer.example/insurer_network"></div>
+      <button type="submit">Test it</button>
+      <p class="examples">Try one: {{EXAMPLES}}</p>
+    </form>
+  </section>
+  <div id="results" aria-live="polite"></div>
+</main>
+<footer class="site-footer"><p>Runs entirely in your browser. Test quotes use made-up drivers and include no personal details.</p></footer>
+</body>
+</html>

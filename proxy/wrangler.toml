@@ -1,0 +1,25 @@
+# Cover Desk model proxy. Deployed by .github/workflows/deploy.yml.
+# The OpenRouter key is a secret set by the site owner, never in this file:
+#   npx wrangler secret put OPENROUTER_API_KEY
+name = "cover-desk-llm"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+workers_dev = true
+
+[vars]
+MODEL_MAP = '{"alibaba/qwen3.8-flash":"qwen/qwen3.8-flash"}'
+MAX_TOKENS = "1200"
+MAX_BODY_BYTES = "120000"
+ALLOWED_ORIGINS = "https://cover-desk.pages.dev,https://halvane-mutual.pages.dev,https://merrow-vale.pages.dev,https://pebbl-insure.pages.dev"
+
+# 20 model calls a minute per visitor IP address. One comparison takes about 10.
+[[ratelimits]]
+name = "PER_VISITOR"
+namespace_id = "1701"
+
+  [ratelimits.simple]
+  limit = 20
+  period = 60
+
+[observability]
+enabled = true

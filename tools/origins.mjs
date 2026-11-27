@@ -20,9 +20,12 @@ export const ORIGINS = {
 // The end-to-end test uses the local addresses with a scripted model.
 ORIGINS.test = ORIGINS.local;
 
-/** The site-funded model proxy (a Cloudflare Worker); null until it is deployed. */
+/**
+ * The site-funded model proxy (proxy/worker.js), or null for bring-your-own-key only.
+ * The deploy workflow sets COVER_DESK_PROXY to the Worker's address after deploying it.
+ */
 export const PROXY = {
-  local: null,
+  local: process.env.COVER_DESK_PROXY || null,
   test: "http://127.0.0.1:9099/v1",
-  prod: null,
+  prod: process.env.COVER_DESK_PROXY || null,
 };

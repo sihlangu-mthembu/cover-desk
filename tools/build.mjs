@@ -13,20 +13,23 @@ import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { ORIGINS, PROXY } from "./origins.mjs";
+import { ORIGINS, PROXY, SITES } from "./origins.mjs";
 import { insurerIndex, insurerWording, favicon } from "./insurer-pages.mjs";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const SKILL = join(ROOT, "vendor/agentify-website");
 const OTARI = "https://api.otari.ai/api/v1";
 const MODEL = "alibaba/qwen3.8-flash";
-const INSURERS = ["halvane", "merrow-vale", "pebbl"];
+// Every site in origins.mjs except Cover Desk is an insurer built from kit/data/<id>.js.
+const INSURERS = SITES.filter((id) => id !== "cover-desk");
 
 const BRANDS = {
   halvane: { primaryDark: "#164536", accentInk: "#8a4f16", line: "#d8d3c7", fieldLine: "#857f73", muted: "#55544f", head: "Georgia, 'Iowan Old Style', 'Times New Roman', serif", radius: "6px", logoRadius: "8px", tracking: "0", nav: "normal" },
   "merrow-vale": { primaryDark: "#111c33", accentInk: "#7d5a14", line: "#d6d8de", fieldLine: "#767c8b", muted: "#525866", head: "'Palatino Linotype', Palatino, 'Book Antiqua', serif", radius: "2px", logoRadius: "3px", tracking: "0.01em", nav: "small-caps" },
   pebbl: { primaryDark: "#0a5259", accentInk: "#b03a29", line: "#cfe0e0", fieldLine: "#738f90", muted: "#4a5f61", head: "ui-rounded, 'SF Pro Rounded', 'Varela Round', system-ui, sans-serif", radius: "14px", logoRadius: "50%", tracking: "-0.01em", nav: "normal" },
 };
+
+const DEFAULT_BRAND = { primaryDark: "#1d2030", accentInk: "#6b4b00", line: "#d9dbe1", fieldLine: "#7b8090", muted: "#545869", head: "system-ui, sans-serif", radius: "8px", logoRadius: "8px", tracking: "0", nav: "normal" };
 
 const BODY_FONT = "system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
 
@@ -75,7 +78,8 @@ async function buildInsurer(id, env, dir) {
 }
 
 function brandVars(d) {
-  const b = BRANDS[d.id];
+  // A data file may carry its own `brand`; the three demo insurers keep theirs here.
+  const b = { ...DEFAULT_BRAND, ...BRANDS[d.id], ...d.brand };
   return `:root {
   --primary: ${d.colors.primary};
   --primary-dark: ${b.primaryDark};

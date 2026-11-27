@@ -1,0 +1,6 @@
+Cover Desk
+Copyright 2026 Sihlangu Mthembu
+
+This product includes the agentify-website skill and browser runtime from
+https://github.com/cognizant-ai-labs/agentic-web (Apache License 2.0), vendored
+unchanged in vendor/agentify-website at the commit named in vendor/agentify-website/UPSTREAM.

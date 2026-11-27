@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Cover 0.1: car insurance for the agentic web</title>
+<meta name="description" content="A small open profile that lets any agentic website compare car insurance and file accident claims with any insurer, without the visitor's identity ever reaching an AI.">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../styles.css">
+<link rel="stylesheet" href="open-cover.css">
+</head>
+<body>
+<header class="site-header">
+  <a class="brand" href="../"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="1" y="1" width="32" height="32" rx="7" fill="#20243a"/><path d="M8 11h18M8 17h11M8 23h14" stroke="#fff" stroke-width="2.4" stroke-linecap="round"/><path d="M7 17h13" stroke="#ffd84d" stroke-width="6" stroke-linecap="round" opacity=".55"/></svg><span>Open Cover</span></a>
+  <nav aria-label="Main"><a href="./" aria-current="page">The profile</a><a href="./tester.html">Tester</a><a href="../">Cover Desk</a></nav>
+</header>
+<main class="spec">
+  <section class="hero">
+    <h1>Open Cover 0.1</h1>
+    <p class="lead">One shape for car insurance quotes, policy clauses and accident filings, so any agentic website can work with any insurer without custom code. It runs on the <a href="https://github.com/cognizant-ai-labs/agentic-web">open agentic web</a> profile, needs no server, and has no field that can say who you are.</p>
+    <p class="rule"><strong>The one rule:</strong> a request between sites never carries who the driver is. Names, ID numbers, policy numbers, number plates, phone numbers and email addresses are not fields of any request, and every request rejects fields it does not know. People type those details only in the insurer's own window, on the insurer's own site.</p>
+  </section>
+
+  <section aria-labelledby="why">
+    <h2 id="why">Why a profile</h2>
+    <p>Without a shared shape, a comparison site needs a different adapter for every insurer, and an AI reading free text from each one will quote prices it was never given. With Open Cover, every insurer answers the same five questions in the same structure, with the policy clause behind every number. Cover Desk compares Halvane Mutual, Merrow &amp; Vale and Pebbl with no insurer-specific code at all: a fourth insurer needs only its address in Cover Desk's list.</p>
+  </section>
+
+  <section aria-labelledby="actions">
+    <h2 id="actions">The actions</h2>
+    <p>An insurer offers these as page actions through its action bridge (the agentic web's <code>bridge/action-bridge.html</code>). The reads are shared with every site. The filings are shared only with sites the insurer names, and each one opens the insurer's own window, where the visitor checks the accident and types their details.</p>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Action</th><th>Effect</th><th>Takes</th><th>Returns</th></tr></thead>
+      <tbody>
+        <tr><td><code>get_insurer_facts</code></td><td>read</td><td>nothing</td><td><a href="schemas/facts-result.json">facts-result</a>: who the insurer is, its product, claims contact and reporting deadline</td></tr>
+        <tr><td><code>search_policy_wording</code></td><td>read</td><td><a href="schemas/wording-request.json">wording-request</a>: a question in plain words</td><td><a href="schemas/wording-result.json">wording-result</a>: up to 8 clauses, each with its number, text and a link</td></tr>
+        <tr><td><code>get_car_quote</code></td><td>read</td><td><a href="schemas/quote-request.json">quote-request</a>: eight facts about the driver and the car</td><td><a href="schemas/quote-offer.json">quote-offer</a>, or a <a href="schemas/refusal.json">refusal</a> with the reason and clause</td></tr>
+        <tr><td><code>start_car_claim</code></td><td>irreversible, in the insurer's window</td><td><a href="schemas/incident-report.json">incident-report</a></td><td><a href="schemas/claim-receipt.json">claim-receipt</a>: a reference and the next steps</td></tr>
+        <tr><td><code>notify_third_party_incident</code></td><td>irreversible, in the insurer's window</td><td><a href="schemas/incident-report.json">incident-report</a></td><td><a href="schemas/claim-receipt.json">claim-receipt</a></td></tr>
+      </tbody>
+    </table></div>
+    <p>The three reads are required. The two filings are optional; an insurer without them still appears in comparisons.</p>
+  </section>
+
+  <section aria-labelledby="quote">
+    <h2 id="quote">A quote request</h2>
+    <p>Eight facts, all of them about risk and none about identity. Areas are the four districts of Kestrel Bay in this demo; a real deployment would use its own region list.</p>
+<pre>{
+  "driver_age": 23,             // 17 to 90
+  "years_licensed": 4,          // 0 to 73
+  "area": "old_town",           // old_town | harbourside | hillcrest | saltmarsh
+  "car_value": 14000,           // 2000 to 150000, in the insurer's currency
+  "parking": "street",          // garage | driveway | street
+  "km_per_month": 600,          // 0 to 10000
+  "extra_drivers": "none",      // none | named | unnamed_sometimes
+  "car_use": "commuting"        // private | commuting | business
+}</pre>
+    <p>A <strong>quote offer</strong> gives the monthly and yearly premium, every excess (deductible) with whether it applies to this driver and the clause that sets it, the driver's total excess for an accident claim, benefits and exclusions with their clauses, the assumptions the price rests on, and how long it is valid. The same facts on the same day always get the same quote and <code>quote_id</code>. If the insurer will not cover the driver, it says so in a <strong>refusal</strong> with the clause, instead of a price.</p>
+  </section>
+
+  <section aria-labelledby="filing">
+    <h2 id="filing">Filing after an accident</h2>
+    <p>An <strong>incident report</strong> says when and where the accident happened, what happened in the visitor's own words, how many vehicles, whether anyone was hurt, whether there is a police reference, whether the car can be driven and who the visitor thinks caused it. It has no names, plates or policy numbers.</p>
+    <ol class="steps">
+      <li>The visitor's assistant asks before contacting each insurer.</li>
+      <li>The insurer's own window opens on the insurer's site and shows the accident as received.</li>
+      <li>The visitor types their policy number, name and phone there, and sends it.</li>
+      <li>The assistant gets back only the reference and the next steps.</li>
+    </ol>
+    <p>The same report goes to the visitor's insurer as a claim and to the other driver's insurer as a third-party notice. Neither insurer, nor the AI in between, ever sees the other's details.</p>
+  </section>
+
+  <section aria-labelledby="join">
+    <h2 id="join">Add an insurer</h2>
+    <p>The <a href="https://github.com/sihlangu-mthembu/cover-desk/tree/main/kit">starter kit</a> builds a complete Open Cover insurer site from one data file: prices, excesses, benefits, exclusions, the policy wording and its colours. All three insurers here are built from it; <a href="https://github.com/sihlangu-mthembu/cover-desk/blob/main/kit/README.md">its guide</a> walks through every field.</p>
+<pre>git clone https://github.com/sihlangu-mthembu/cover-desk
+cd cover-desk
+cp kit/data/pebbl.js kit/data/my-insurer.js      # then edit it
+node open-cover/check.mjs data kit/data/my-insurer.js
+# add "my-insurer" and its address to tools/origins.mjs
+node tools/build.mjs local                       # site in dist/local/my-insurer
+node open-cover/check.mjs site https://my-insurer.example/my_insurer_network</pre>
+    <p>Then paste the address into the <a href="tester.html">tester</a>, which connects to the live site the way any agentic site would and checks every answer. Any site can use the shapes directly: <a href="open-cover.js"><code>open-cover.js</code></a> exports the schemas and a checker, and each shape is also published as JSON Schema under <a href="schemas/quote-offer.json"><code>schemas/</code></a>.</p>
+  </section>
+
+  <section aria-labelledby="status">
+    <h2 id="status">Status</h2>
+    <p>Version 0.1, a draft written for the Open Agentic Web Challenge, under the Apache 2.0 licence. The insurers, the town and every price are fictional. Changes that would break a request or a result get a new version, declared in the <code>profile</code> field of every result and in the network's tags.</p>
+  </section>
+</main>
+<footer class="site-footer"><p>Open Cover is a draft profile, not an industry standard. Nothing here is insurance or financial advice.</p></footer>
+</body>
+</html>

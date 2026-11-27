@@ -15,7 +15,7 @@ export async function buildCoverDesk({ env, out, root, skill, origins, proxy, in
   const list = [];
   for (const id of insurers) {
     const d = (await import(pathToFileURL(join(root, "kit/data", `${id}.js`)).href)).default;
-    list.push({ id, name: d.name, short: d.short, url: `${origins[id]}/${d.network}`, home: `${origins[id]}/`, network: d.network, colour: d.colors.primary });
+    list.push({ id, name: d.name, short: d.short, url: `${origins[id]}/${d.network}`, home: `${origins[id]}/`, network: d.network, colour: d.colors.primary, tagline: d.tagline });
   }
   await mkdir(join(out, "js"), { recursive: true });
   await cp(join(skill, "runtime"), join(out, "runtime"), { recursive: true });
@@ -36,8 +36,14 @@ export async function buildCoverDesk({ env, out, root, skill, origins, proxy, in
   for (const [name, schema] of Object.entries(oc.SCHEMAS)) {
     await writeFile(join(out, "open-cover/schemas", `${name}.json`), JSON.stringify({ $schema: "https://json-schema.org/draft/2020-12/schema", $id: `${origin}/open-cover/schemas/${name}.json`, title: `Open Cover 0.1: ${name}`, ...schema }, null, 2) + "\n");
   }
+  // Pages may use {{EXAMPLES}} (tester buttons for the three insurers) and {{ORIGIN}}.
+  const examples = list.map((i) => `<button type="button" data-example="${esc(i.url)}">${esc(i.name)}</button>`).join(" ");
   for (const file of await readdir(join(root, "open-cover/site")).catch(() => [])) {
-    await cp(join(root, "open-cover/site", file), join(out, "open-cover", file), { recursive: true });
+    const from = join(root, "open-cover/site", file);
+    if (file.endsWith(".html")) {
+      const html = (await readFile(from, "utf8")).replaceAll("{{EXAMPLES}}", examples).replaceAll("{{ORIGIN}}", esc(origin));
+      await writeFile(join(out, "open-cover", file), html);
+    } else await cp(from, join(out, "open-cover", file), { recursive: true });
   }
   await cp(join(root, "open-cover/open-cover.js"), join(out, "open-cover/open-cover.js"));
   await writeFile(join(out, "_headers"), headersFile(NETWORK) + "/open-cover/schemas/*\n  Access-Control-Allow-Origin: *\n/open-cover/open-cover.js\n  Access-Control-Allow-Origin: *\n");
@@ -49,7 +55,7 @@ function page(list, networkUrl) {
   const opts = (pairs, selected) => pairs.map(([v, l]) => `<option value="${v}"${v === selected ? " selected" : ""}>${esc(l)}</option>`).join("");
   const insurerOpts = `<option value="">Choose</option>${list.map((i) => `<option value="${i.id}">${esc(i.name)}</option>`).join("")}<option value="other">Another insurer</option><option value="unknown">I don't know</option>`;
   const yesNo = (name, label) => `<div class="field"><label for="i-${name}">${label}</label><select id="i-${name}" name="${name}"><option value="">Choose</option><option value="no">No</option><option value="yes">Yes</option></select></div>`;
-  const cards = list.map((i) => `<li style="--brand:${i.colour}"><a href="${esc(i.home)}"><strong>${esc(i.name)}</strong></a><span>${esc({ halvane: "Lowest price, higher excesses, named drivers only", "merrow-vale": "Low excess, courtesy car, roadside help", pebbl: "Pay per kilometre, claims online only" }[i.id])}</span></li>`).join("\n        ");
+  const cards = list.map((i) => `<li style="--brand:${i.colour}"><a href="${esc(i.home)}"><strong>${esc(i.name)}</strong></a><span>${esc({ halvane: "Lowest price, higher excesses, named drivers only", "merrow-vale": "Low excess, courtesy car, roadside help", pebbl: "Pay per kilometre, claims online only" }[i.id] || i.tagline)}</span></li>`).join("\n        ");
   return `<!doctype html>
 <html lang="en">
 <head>

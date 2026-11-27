@@ -1,0 +1,21 @@
+.examples { margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.examples button { font-size: 0.9rem; padding: 6px 12px; background: transparent; color: var(--primary); }
+.examples button:hover { background: #eceef3; color: var(--primary); }
+.summary { font-size: 1.15rem; font-weight: 700; padding: 14px 18px; border-radius: var(--radius); background: var(--card); border: 1px solid var(--line); margin-top: 24px; }
+.summary.pass { border-color: #1f7a4d; }
+.summary.fail { border-color: #b3261e; }
+.result-section h2 { font-size: 1.2rem; margin: 28px 0 8px; }
+.checks { list-style: none; padding: 0; margin: 0; display: grid; gap: 6px; }
+.checks li { display: grid; grid-template-columns: 56px 1fr; gap: 2px 12px; padding: 10px 14px; background: var(--card); border: 1px solid var(--line); border-radius: 8px; }
+.checks .tag { grid-row: span 2; font-size: 0.8rem; font-weight: 700; padding: 2px 0; text-align: center; border-radius: 999px; align-self: start; }
+.checks .pass .tag { background: #dcf3e6; color: #11502f; }
+.checks .warn .tag { background: #fff1cc; color: #6b4b00; }
+.checks .fail .tag { background: #fbe0de; color: #8c1d16; }
+.checks .detail { color: var(--muted); font-size: 0.9rem; overflow-wrap: anywhere; }
+.spec h2 { margin-top: 40px; }
+.spec table { width: 100%; border-collapse: collapse; background: var(--card); border: 1px solid var(--line); }
+.spec th, .spec td { text-align: left; padding: 10px 12px; border-bottom: 1px solid var(--line); vertical-align: top; }
+.spec th { font-size: 0.88rem; color: var(--muted); }
+.spec pre { background: #1d2030; color: #eef0f6; padding: 16px; border-radius: 8px; overflow-x: auto; font-size: 0.86rem; }
+.spec .rule { font-size: 1.1rem; background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; }
+.spec td:first-child code { white-space: nowrap; }

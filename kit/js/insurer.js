@@ -103,6 +103,10 @@ export class Insurer {
         if (title.includes(term)) score += 3;
         if (text.includes(term)) score += 1;
       }
+      // A short title the question covers well, like "Basic excess", beats a longer one.
+      const titleWords = new Set(Insurer.terms(clause.title).filter((_, i) => i % 2 === 0));
+      const covered = [...titleWords].filter((w) => terms.includes(w)).length;
+      if (titleWords.size) score += (2 * covered) / titleWords.size;
       if (clause.id === query.trim()) score += 10;
       if (score > 0) scored.push({ clause, score });
     }
@@ -111,7 +115,7 @@ export class Insurer {
       profile: PROFILE,
       insurer: INSURER.name,
       query: query.slice(0, 120),
-      clauses: scored.slice(0, 4).map(({ clause }) => ({
+      clauses: scored.slice(0, 6).map(({ clause }) => ({
         id: clause.id,
         title: clause.title,
         text: clause.text,
