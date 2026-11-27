@@ -22,8 +22,10 @@
 const DEFAULTS = {
   // Network-file model names this Worker accepts, comma-separated.
   ACCEPT_MODELS: "alibaba/qwen3.8-flash",
-  // The Workers AI model that answers them.
-  WORKERS_AI_MODEL: "@cf/openai/gpt-oss-20b",
+  // The Workers AI model that answers them (Cloudflare's suggestion for fast tool calling).
+  WORKERS_AI_MODEL: "@cf/zai-org/glm-4.7-flash",
+  // Workers AI models a request may also name directly, for comparing models. Same limits.
+  TRY_MODELS: "",
   MAX_TOKENS: "2000",
   MAX_BODY_BYTES: "120000",
   ALLOWED_ORIGINS: "https://cover-desk.pages.dev,https://halvane-mutual.pages.dev,https://merrow-vale.pages.dev,https://pebbl-insure.pages.dev",
@@ -43,6 +45,7 @@ export default {
     const text = (status, message) => new Response(message, { status, headers: { ...cors, "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
     const path = new URL(request.url).pathname.replace(/\/+$/, "");
     const accepted = String(config.ACCEPT_MODELS).split(",").map((s) => s.trim()).filter(Boolean);
+    const tryable = String(config.TRY_MODELS).split(",").map((s) => s.trim()).filter(Boolean);
 
     if (request.method === "OPTIONS") return new Response(null, { status: origins.includes(origin) ? 204 : 403, headers: cors });
     if (origin && !origins.includes(origin)) return text(403, "This model proxy only serves the Cover Desk demo sites.");
@@ -71,7 +74,8 @@ export default {
       return text(400, "The request was not valid JSON.");
     }
     if (!body || typeof body !== "object" || !Array.isArray(body.messages)) return text(400, "The request has no messages.");
-    if (!accepted.includes(body.model)) return text(400, `The free chat on this site runs ${accepted.join(" or ")} only. To use ${String(body.model || "another model").slice(0, 60)}, add your own key in ⚙ AI model settings.`);
+    const workersModel = tryable.includes(body.model) ? body.model : config.WORKERS_AI_MODEL;
+    if (!accepted.includes(body.model) && !tryable.includes(body.model)) return text(400, `The free chat on this site runs ${accepted.join(" or ")} only. To use ${String(body.model || "another model").slice(0, 60)}, add your own key in ⚙ AI model settings.`);
 
     // The browser's Authorization header, if any, is never read or forwarded.
     const input = {
@@ -84,16 +88,16 @@ export default {
 
     let result;
     try {
-      result = await env.AI.run(config.WORKERS_AI_MODEL, input);
+      result = await env.AI.run(workersModel, input);
     } catch (error) {
       const message = String(error?.message || error);
       console.log(JSON.stringify({ event: "ai_error", message: message.slice(0, 300) }));
       if (/allocation|neuron|quota|4006|daily/i.test(message)) return text(429, USED_UP);
       if (/capacity|overloaded|3040|timeout|rate/i.test(message)) return text(503, BUSY);
-      return text(502, "The free chat could not answer just now. Try again, or add your own key in ⚙ AI model settings.");
+      return text(502, `The free chat could not answer just now (${message.slice(0, 120)}). Try again, or add your own key in ⚙ AI model settings.`);
     }
-    console.log(JSON.stringify({ event: "chat", origin, model: config.WORKERS_AI_MODEL, messages: body.messages.length, tools: input.tools?.length || 0, browser_authorization: request.headers.has("Authorization") }));
-    return new Response(toOpenAiStream(result, config.WORKERS_AI_MODEL), {
+    console.log(JSON.stringify({ event: "chat", origin, model: workersModel, messages: body.messages.length, tools: input.tools?.length || 0, browser_authorization: request.headers.has("Authorization") }));
+    return new Response(toOpenAiStream(result, workersModel), {
       status: 200,
       headers: { ...cors, "Content-Type": "text/event-stream; charset=utf-8", "Cache-Control": "no-store" },
     });

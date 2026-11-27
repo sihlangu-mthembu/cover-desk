@@ -42,7 +42,7 @@ test("runs the chat on Workers AI with the proxy's limits", async () => {
   const r = await call(chat, { headers: { Authorization: "Bearer visitor-key" } });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), SITE);
-  assert.equal(ran.model, "@cf/openai/gpt-oss-20b");
+  assert.equal(ran.model, "@cf/zai-org/glm-4.7-flash");
   assert.equal(ran.input.max_tokens, 2000);
   assert.equal(ran.input.stream, true);
   assert.equal(ran.input.tools.length, 1);
