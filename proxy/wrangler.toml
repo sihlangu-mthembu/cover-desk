@@ -1,14 +1,18 @@
 # Cover Desk model proxy. Deployed by .github/workflows/deploy.yml.
-# The OpenRouter key is a secret set by the site owner, never in this file:
-#   npx wrangler secret put OPENROUTER_API_KEY
+# Chats run on Workers AI through the AI binding: no provider key, and on the Workers Free
+# plan the daily free allocation is a hard limit, so the demo cannot cost money.
 name = "cover-desk-llm"
 main = "worker.js"
 compatibility_date = "2026-11-01"
 workers_dev = true
 
+[ai]
+binding = "AI"
+
 [vars]
-MODEL_MAP = '{"alibaba/qwen3.8-flash":"qwen/qwen3.8-flash"}'
-MAX_TOKENS = "1200"
+ACCEPT_MODELS = "alibaba/qwen3.8-flash"
+WORKERS_AI_MODEL = "@cf/openai/gpt-oss-20b"
+MAX_TOKENS = "2000"
 MAX_BODY_BYTES = "120000"
 ALLOWED_ORIGINS = "https://cover-desk.pages.dev,https://halvane-mutual.pages.dev,https://merrow-vale.pages.dev,https://pebbl-insure.pages.dev"
 

@@ -3,9 +3,10 @@
 # the Cloudflare token.
 #
 # Repository secrets (Settings > Secrets and variables > Actions), set by the owner:
-#   CLOUDFLARE_API_TOKEN   a token with Workers Scripts:Edit and Cloudflare Pages:Edit
+#   CLOUDFLARE_API_TOKEN   a token with Workers Scripts:Edit, Cloudflare Pages:Edit, Workers AI:Read
 #   CLOUDFLARE_ACCOUNT_ID  the account id from the Cloudflare dashboard
-# The OpenRouter key is not here: it is a secret on the Worker itself.
+# There is no AI provider key: the Worker uses Workers AI through its binding, on the free
+# daily allocation.
 name: Deploy
 
 on:
@@ -44,6 +45,8 @@ jobs:
           tests/serve-test.sh > /tmp/servers.log 2>&1 &
           sleep 3
           python tests/e2e.py /tmp/e2e
+      - name: Demo run test (no model at all)
+        run: python tests/demo_run.py /tmp/e2e/demo
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -83,6 +86,12 @@ jobs:
           deploy halvane halvane-mutual
           deploy merrow-vale merrow-vale
           deploy pebbl pebbl-insure
+      - name: Smoke test the free chat (prints what Workers AI returns)
+        run: |
+          curl -sS -N -X POST "${{ steps.proxy.outputs.url }}/chat/completions" \
+            -H "Origin: https://cover-desk.pages.dev" -H "Content-Type: application/json" \
+            -d '{"model":"alibaba/qwen3.8-flash","messages":[{"role":"system","content":"Use the tool when asked."},{"role":"user","content":"What time is it? Use get_time."}],"tools":[{"type":"function","function":{"name":"get_time","description":"Get the current time","parameters":{"type":"object","properties":{},"additionalProperties":false}}}]}' \
+            | head -c 4000 || true
       - name: Check the live insurers from Cover Desk's origin
         run: |
           sleep 20

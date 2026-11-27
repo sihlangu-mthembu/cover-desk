@@ -116,3 +116,10 @@ body > dialog button { margin-right: 8px; }
   .assistant-review dl { grid-template-columns: 1fr; gap: 0; }
   .assistant-review dd { margin-bottom: 8px; }
 }
+
+/* Demo run controls */
+.demo-run { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; background: var(--card); border: 1px dashed var(--primary); border-radius: var(--radius); padding: 14px 16px; margin: 0 0 16px; }
+.demo-run-intro { flex-basis: 100%; margin: 0; }
+.demo-run button.secondary { background: transparent; color: var(--primary); border: 1px solid var(--primary); }
+.demo-run-state { flex-basis: 100%; margin: 0; color: var(--muted); font-size: 0.92rem; }
+.demo-run-state:empty { display: none; }

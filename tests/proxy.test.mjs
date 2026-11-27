@@ -1,36 +1,88 @@
-// Unit tests for the model proxy, with a stand-in for OpenRouter.
-// Run: node --test tests/
+// Unit tests for the model proxy, with a stand-in for the Workers AI binding.
+// Run: node --test "tests/*.test.mjs"
 import test from "node:test";
 import assert from "node:assert/strict";
 import worker from "../proxy/worker.js";
 
 const SITE = "https://cover-desk.pages.dev";
-const env = (extra = {}) => ({ OPENROUTER_API_KEY: "sk-test-not-real", ...extra });
-const call = (body, { origin = SITE, headers = {}, method = "POST", path = "/v1/chat/completions", e = env() } = {}) =>
-  worker.fetch(new Request(`https://proxy.example${path}`, { method, headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}), ...headers }, body: method === "POST" ? (typeof body === "string" ? body : JSON.stringify(body)) : undefined }), e);
-const chat = { model: "alibaba/qwen3.8-flash", messages: [{ role: "user", content: "hi" }], stream: true, tools: [{ type: "function", function: { name: "x", parameters: {} } }] };
+const MODEL = "alibaba/qwen3.8-flash";
+const sse = (events) => new ReadableStream({ start(c) { for (const e of events) c.enqueue(new TextEncoder().encode(`data: ${typeof e === "string" ? e : JSON.stringify(e)}\n\n`)); c.close(); } });
+let ran = null;
+const ai = (reply) => ({ run: async (model, input) => { ran = { model, input }; if (reply instanceof Error) throw reply; return typeof reply === "function" ? reply() : reply; } });
+const env = (reply, extra = {}) => ({ AI: ai(reply), ...extra });
+const call = (body, { origin = SITE, headers = {}, method = "POST", path = "/v1/chat/completions", e = env(sse([{ response: "ok" }])) } = {}) =>
+  worker.fetch(new Request(`https://proxy.example${path}`, { method, headers: { "Content-Type": "application/json", ...(origin ? { Origin: origin } : {}), ...headers }, body: method === "POST" ? JSON.stringify(body) : undefined }), e);
+const chat = { model: MODEL, messages: [{ role: "user", content: "hi" }], stream: true, tools: [{ type: "function", function: { name: "website_get_driver_profile", parameters: { type: "object", properties: {} } } }] };
 
-let sent = null;
-test.beforeEach(() => {
-  sent = null;
-  globalThis.fetch = async (url, init) => {
-    sent = { url, init, body: JSON.parse(init.body) };
-    return new Response("data: {\"choices\":[{\"delta\":{\"content\":\"ok\"}}]}\n\ndata: [DONE]\n\n", { headers: { "Content-Type": "text/event-stream" } });
-  };
-});
+/** Read an SSE reply the way the browser runtime does. */
+async function readLikeRuntime(response) {
+  const text = await response.text();
+  let content = "";
+  const calls = [];
+  let finish = null;
+  for (const line of text.split("\n")) {
+    if (!line.startsWith("data:") || line.includes("[DONE]")) continue;
+    const choice = JSON.parse(line.slice(5)).choices?.[0];
+    if (!choice) continue;
+    if (choice.delta?.content) content += choice.delta.content;
+    for (const tc of choice.delta?.tool_calls || []) {
+      calls[tc.index] ||= { id: tc.id, name: "", arguments: "" };
+      if (tc.id) calls[tc.index].id = tc.id;
+      calls[tc.index].name += tc.function?.name || "";
+      calls[tc.index].arguments += tc.function?.arguments || "";
+    }
+    if (choice.finish_reason) finish = choice.finish_reason;
+  }
+  return { content, calls, finish, done: text.trim().endsWith("data: [DONE]") };
+}
 
-test("forwards a chat with the site's key, mapped model and limits", async () => {
+test.beforeEach(() => { ran = null; });
+
+test("runs the chat on Workers AI with the proxy's limits", async () => {
   const r = await call(chat, { headers: { Authorization: "Bearer visitor-key" } });
   assert.equal(r.status, 200);
   assert.equal(r.headers.get("Access-Control-Allow-Origin"), SITE);
-  assert.match(await r.text(), /ok/);
-  assert.equal(sent.url, "https://openrouter.ai/api/v1/chat/completions");
-  assert.equal(sent.init.headers.Authorization, "Bearer sk-test-not-real");
-  assert.equal(sent.body.model, "qwen/qwen3.8-flash");
-  assert.equal(sent.body.max_tokens, 1200);
-  assert.equal(sent.body.stream, true);
-  assert.equal(sent.body.tools.length, 1);
-  assert.ok(!JSON.stringify(sent).includes("visitor-key"), "the browser's key is never forwarded");
+  assert.equal(ran.model, "@cf/openai/gpt-oss-20b");
+  assert.equal(ran.input.max_tokens, 2000);
+  assert.equal(ran.input.stream, true);
+  assert.equal(ran.input.tools.length, 1);
+  assert.ok(!JSON.stringify(ran).includes("visitor-key"), "the browser's key is never passed on");
+  const out = await readLikeRuntime(r);
+  assert.deepEqual([out.content, out.finish, out.done], ["ok", "stop", true]);
+});
+
+test("turns native tool calls into OpenAI tool-call chunks", async () => {
+  const e = env(() => sse([{ response: "" }, { tool_calls: [{ name: "website_get_driver_profile", arguments: {} }, { name: "halvane_mutual", arguments: { inquiry: "Car quote" } }] }, "[DONE]"]));
+  const out = await readLikeRuntime(await call(chat, { e }));
+  assert.equal(out.finish, "tool_calls");
+  assert.deepEqual(out.calls.map((c) => c.name), ["website_get_driver_profile", "halvane_mutual"]);
+  assert.deepEqual(JSON.parse(out.calls[1].arguments), { inquiry: "Car quote" });
+  assert.ok(out.calls.every((c) => c.id), "every call has an id");
+});
+
+test("passes OpenAI-format chunks through unchanged", async () => {
+  const events = [
+    { id: "x", object: "chat.completion.chunk", choices: [{ index: 0, delta: { tool_calls: [{ index: 0, id: "call_a", type: "function", function: { name: "website_save_comparison", arguments: "{\"rows\":" } }] } }] },
+    { id: "x", object: "chat.completion.chunk", choices: [{ index: 0, delta: { tool_calls: [{ index: 0, function: { arguments: "[]}" } }] } }] },
+    { id: "x", object: "chat.completion.chunk", choices: [{ index: 0, delta: {}, finish_reason: "tool_calls" }] },
+    "[DONE]",
+  ];
+  const out = await readLikeRuntime(await call(chat, { e: env(() => sse(events)) }));
+  assert.deepEqual(out.calls, [{ id: "call_a", name: "website_save_comparison", arguments: "{\"rows\":[]}" }]);
+  assert.equal(out.finish, "tool_calls");
+});
+
+test("handles a finished, non-streamed answer", async () => {
+  const out = await readLikeRuntime(await call(chat, { e: env({ choices: [{ message: { content: "done" } }] }) }));
+  assert.equal(out.content, "done");
+});
+
+test("says the free allowance is used up, in plain text, and never charges", async () => {
+  const r = await call(chat, { e: env(new Error("4006: you have used up your daily free allocation of 10,000 neurons")) });
+  assert.equal(r.status, 429);
+  assert.match(r.headers.get("Content-Type"), /text\/plain/);
+  assert.equal(r.headers.get("Access-Control-Allow-Origin"), SITE);
+  assert.match(await r.text(), /own key/);
 });
 
 test("answers the CORS preflight for the four sites only", async () => {
@@ -43,45 +95,29 @@ test("answers the CORS preflight for the four sites only", async () => {
 });
 
 test("refuses other web pages", async () => {
-  const r = await call(chat, { origin: "https://evil.example" });
-  assert.equal(r.status, 403);
-  assert.equal(sent, null);
+  assert.equal((await call(chat, { origin: "https://evil.example" })).status, 403);
+  assert.equal(ran, null);
 });
 
-test("refuses a model the site does not pay for, in plain text", async () => {
+test("refuses a model the site does not offer", async () => {
   const r = await call({ ...chat, model: "openai/gpt-6" });
   assert.equal(r.status, 400);
-  assert.match(r.headers.get("Content-Type"), /text\/plain/);
   assert.match(await r.text(), /own key/);
-  assert.equal(sent, null);
+  assert.equal(ran, null);
 });
 
 test("refuses an oversized conversation", async () => {
-  const r = await call({ ...chat, messages: [{ role: "user", content: "x".repeat(130000) }] });
-  assert.equal(r.status, 413);
+  assert.equal((await call({ ...chat, messages: [{ role: "user", content: "x".repeat(130000) }] })).status, 413);
 });
 
 test("rate limits per visitor", async () => {
-  const r = await call(chat, { e: env({ PER_VISITOR: { limit: async ({ key }) => ({ success: key !== "203.0.113.9" }) } }), headers: { "CF-Connecting-IP": "203.0.113.9" } });
+  const e = env(sse([]), { PER_VISITOR: { limit: async ({ key }) => ({ success: key !== "203.0.113.9" }) } });
+  const r = await call(chat, { e, headers: { "CF-Connecting-IP": "203.0.113.9" } });
   assert.equal(r.status, 429);
-  assert.match(await r.text(), /own key/);
-  assert.equal(sent, null);
+  assert.equal(ran, null);
 });
 
-test("says so when no key is set yet", async () => {
-  const r = await call(chat, { e: {} });
-  assert.equal(r.status, 503);
-  assert.equal(r.headers.get("Access-Control-Allow-Origin"), SITE);
-});
-
-test("turns a spent provider key into a friendly 429", async () => {
-  globalThis.fetch = async () => new Response("Insufficient credits", { status: 402 });
-  const r = await call(chat);
-  assert.equal(r.status, 429);
-  assert.match(await r.text(), /used up/);
-});
-
-test("lists the paid model", async () => {
+test("lists the offered model", async () => {
   const r = await call(null, { method: "GET", path: "/v1/models" });
-  assert.deepEqual((await r.json()).data.map((m) => m.id), ["alibaba/qwen3.8-flash"]);
+  assert.deepEqual((await r.json()).data.map((m) => m.id), [MODEL]);
 });

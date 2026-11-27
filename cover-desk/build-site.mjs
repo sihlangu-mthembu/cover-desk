@@ -19,7 +19,7 @@ export async function buildCoverDesk({ env, out, root, skill, origins, proxy, in
   }
   await mkdir(join(out, "js"), { recursive: true });
   await cp(join(skill, "runtime"), join(out, "runtime"), { recursive: true });
-  await cp(join(src, "js/desk.js"), join(out, "js/desk.js"));
+  for (const file of ["desk.js", "demo-run.js", "scripted-model.js"]) await cp(join(src, "js", file), join(out, "js", file));
   await cp(join(src, "site-actions.js"), join(out, "site-actions.js"));
   await cp(join(src, "styles.css"), join(out, "styles.css"));
   await cp(join(src, "favicon.svg"), join(out, "favicon.svg"));
@@ -67,6 +67,7 @@ function page(list, networkUrl) {
 <link rel="stylesheet" href="styles.css">
 <script type="module" src="js/desk.js"></script>
 <script type="module" src="site.js"></script>
+<script type="module" src="js/demo-run.js"></script>
 </head>
 <body>
 <header class="site-header">
@@ -156,7 +157,7 @@ function page(list, networkUrl) {
   <section id="assistant" class="assistant" aria-labelledby="assistant-heading">
     <h2 id="assistant-heading">Ask the desk</h2>
     <p>Ask it to compare the insurers on your profile, to explain a difference, or to help after an accident. It asks you before contacting each insurer, and shows you exactly what it will send.</p>
-    <p class="assistant-note">Your messages and this page's data go to the AI provider in the settings below. Insurers get only the short request shown on each consent card.</p>
+    <p class="assistant-note">The chat runs free on Cloudflare's own AI, a limited amount each day; you can add your own key in the settings below. Insurers get only the short request shown on each consent card.</p>
     <p id="assistant-status" role="status">Connecting the assistant… If this message stays, the assistant could not load. You can still use the page directly.</p>
     <div id="agent-app">
       <div data-ns-slot="header"></div>
