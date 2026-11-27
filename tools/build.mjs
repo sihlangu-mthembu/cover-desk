@@ -11,7 +11,7 @@
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { execFileSync } from "node:child_process";
-import { dirname, join } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { ORIGINS, PROXY, SITES } from "./origins.mjs";
 import { insurerIndex, insurerWording, favicon } from "./insurer-pages.mjs";
@@ -73,8 +73,8 @@ async function buildInsurer(id, env, dir) {
   await writeFile(join(dir, `${data.network}.hocon`), insurerHocon(data));
   await writeFile(join(dir, "agent-manifest.json"), JSON.stringify(insurerManifest(data, env), null, 2) + "\n");
   await writeFile(join(dir, "links.json"), JSON.stringify({ version: 1, networks: { [data.network]: {} } }, null, 2) + "\n");
-  await writeFile(join(dir, "_headers"), headersFile(data.network));
   runNetworkBuild(dir, data.network);
+  await writeFile(join(dir, "_headers"), await headersFile(data.network, dir));
 }
 
 function brandVars(d) {
@@ -248,11 +248,48 @@ function insurerManifest(d, env) {
   };
 }
 
-export function headersFile(network) {
+/**
+ * The site's _headers file for Cloudflare Pages.
+ *
+ * Besides CORS on the public agent files, it makes the action bridge quick to start in a
+ * hidden frame: other sites give up on a bridge that is not ready in 10 seconds and fall back
+ * to asking the visitor to open a window. The bridge page names every module it will import
+ * (modulepreload), so the browser fetches them at once instead of one import at a time, and
+ * scripts are cached for 5 minutes instead of being checked again on every load.
+ *
+ * :param network: The site's network name.
+ * :param dir: The built site, after the runtime is copied in (to read the bridge's imports).
+ * :return: The file's text.
+ */
+export async function headersFile(network, dir) {
   const cors = ["/agent-manifest.json", `/${network}.network.json`, "/links.json", "/agent-mcp.json", "/.well-known/nsdeploy.json", "/.well-known/nsdeploy-agent.json"];
-  return cors.map((p) => `${p}\n  Access-Control-Allow-Origin: *\n`).join("")
+  let text = cors.map((p) => `${p}\n  Access-Control-Allow-Origin: *\n`).join("")
     + "/runtime/sandbox-worker.js\n  Content-Security-Policy: default-src 'none'; script-src blob:; connect-src 'none'; worker-src 'none'\n"
     + "/*\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: strict-origin-when-cross-origin\n";
+  for (const folder of ["runtime", "js", "bridge"]) text += `/${folder}/*.js\n  Cache-Control: public, max-age=300\n`;
+  if (dir) {
+    const modules = await moduleGraph(dir, ["runtime/action-bridge.js", "bridge/bridge-actions.js"]);
+    const link = modules.map((m) => `</${m}>; rel=modulepreload`).join(", ");
+    for (const page of ["/bridge/action-bridge", "/bridge/action-bridge.html"]) text += `${page}\n  Link: ${link}\n`;
+  }
+  return text;
+}
+
+/** Every module reachable from the given entry modules, as paths from the site root. */
+async function moduleGraph(dir, entries) {
+  const seen = new Set();
+  const queue = entries.filter((e) => existsSync(join(dir, e)));
+  while (queue.length) {
+    const file = queue.shift();
+    if (seen.has(file)) continue;
+    seen.add(file);
+    const source = await readFile(join(dir, file), "utf8");
+    for (const [, spec] of source.matchAll(/^\s*(?:import|export)\s[^;]*?from\s+"(\.{1,2}\/[^"]+)"/gm)) {
+      const next = posix.normalize(posix.join(posix.dirname(file), spec));
+      if (existsSync(join(dir, next))) queue.push(next);
+    }
+  }
+  return [...seen];
 }
 
 export function runNetworkBuild(dir, network) {

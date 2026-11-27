@@ -46,8 +46,8 @@ export async function buildCoverDesk({ env, out, root, skill, origins, proxy, in
     } else await cp(from, join(out, "open-cover", file), { recursive: true });
   }
   await cp(join(root, "open-cover/open-cover.js"), join(out, "open-cover/open-cover.js"));
-  await writeFile(join(out, "_headers"), headersFile(NETWORK) + "/open-cover/schemas/*\n  Access-Control-Allow-Origin: *\n/open-cover/open-cover.js\n  Access-Control-Allow-Origin: *\n");
   runNetworkBuild(out, NETWORK);
+  await writeFile(join(out, "_headers"), (await headersFile(NETWORK, out)) + "/open-cover/schemas/*\n  Access-Control-Allow-Origin: *\n/open-cover/open-cover.js\n  Access-Control-Allow-Origin: *\n");
 }
 
 function page(list, networkUrl) {
