@@ -21,7 +21,7 @@ from playwright.async_api import async_playwright
 
 DESK = os.environ.get("DESK_URL", "https://cover-desk.pages.dev/")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "/tmp/rec"
-W, H, SCALE = 1280, 720, 1.5
+W, H, SCALE = 1600, 900, 1
 T0 = time.time()
 MARKS = []
 
@@ -94,6 +94,13 @@ async def scroll_to(page, selector, offset=70):
     await page.wait_for_timeout(1300)
 
 
+async def frame_chat(page):
+    """Keep the whole chat panel in view: its top at the top of the window."""
+    if await page.locator("#agent-app").count():
+        await page.evaluate("() => { const e = document.querySelector('#agent-app'); window.scrollTo({top: e.getBoundingClientRect().top + scrollY - 8, behavior: 'smooth'}); }")
+        await page.wait_for_timeout(500)
+
+
 async def typed(page, selector, text, delay=35):
     field = page.locator(selector)
     await glide(page, field)
@@ -116,6 +123,7 @@ async def allow_cards(page, count, label):
         if await card.count():
             await page.wait_for_timeout(900)
             await glide(page, card.first.locator("[data-d=allow]"))
+            await frame_chat(page)
             allowed += 1
             mark(f"{label}: allowed card {allowed}")
         await page.wait_for_timeout(400)
@@ -130,6 +138,9 @@ async def wait_answer(page, needle, timeout=240, rows=0):
         last = page.locator("#ns-msgs .ns-msg.bot:not(.ns-consent):not(.ns-turn-status)").last
         text = await last.inner_text() if await last.count() else ""
         enough = await page.locator("#comparison tbody tr").count() >= rows
+        if time.time() - getattr(wait_answer, "framed", 0) > 3:
+            wait_answer.framed = time.time()
+            await frame_chat(page)
         if needle in text and enough and not busy and await page.locator("#ns-msgs .ns-msg.user").count():
             return text
         await page.wait_for_timeout(700)
@@ -171,13 +182,15 @@ async def main():
         await scroll_to(page, "#assistant")
         await typed(page, "#ns-input", "Compare the three insurers on my profile. I care most about a low excess.")
         await glide(page, page.locator("#ns-send"))
+        await frame_chat(page)
         mark("compare sent")
         await allow_cards(page, 3, "compare")
         answer = await wait_answer(page, "", rows=3)
         await page.wait_for_timeout(1500)
         answer = await wait_answer(page, "", rows=3)
         mark("compare answered")
-        await page.wait_for_timeout(2500)
+        await frame_chat(page)
+        await page.wait_for_timeout(3500)
         await page.locator("#assistant").screenshot(path=f"{OUT}/stills/chat-compare.png")
         await scroll_to(page, "#compare")
         await page.wait_for_timeout(4000)
@@ -203,6 +216,7 @@ async def main():
         await glide(page, page.locator("#ns-newchat"))
         await typed(page, "#ns-input", "I was rear-ended today. Please file my claim and tell the other driver's insurer.")
         await glide(page, page.locator("#ns-send"))
+        await frame_chat(page)
         mark("accident sent")
         claim = {"policyNumber": "MV-204517", "fullName": "Thandi Example", "phone": "021 555 0101", "policeReference": "CAS 123/11/2026"}
         notice = {"fullName": "Thandi Example", "phone": "021 555 0101", "yourInsurer": "Merrow & Vale Assurance", "yourReference": "MV-204517", "otherDriver": "Grey hatchback, driver gave name only"}
@@ -213,6 +227,7 @@ async def main():
             if await card.count():
                 await page.wait_for_timeout(900)
                 await glide(page, card.first.locator("[data-d=allow]"))
+                await frame_chat(page)
                 mark("accident: allowed a card")
                 continue
             opener = page.locator(".ns-action-window [data-d=open]")
@@ -244,9 +259,12 @@ async def main():
                 mark(f"window {filed} sent")
                 film = Film(page, f"s3-after-{filed}")
                 await film.start()
+                await frame_chat(page)
             await page.wait_for_timeout(400)
         await wait_answer(page, "TPN")
         mark("accident answered")
+        await frame_chat(page)
+        await page.mouse.move(W * 0.45, H * 0.5, steps=10)
         await page.wait_for_timeout(5000)
         await film.stop()
         await page.locator("#assistant").screenshot(path=f"{OUT}/stills/chat-claims.png")

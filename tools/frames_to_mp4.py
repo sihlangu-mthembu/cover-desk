@@ -30,7 +30,7 @@ for shot in sorted(os.listdir(src)):
     open(listing, "w").write("\n".join(lines) + "\n")
     tmp = os.path.join(out, f".{shot}.tmp.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", listing,
-                    "-vf", "fps=30,scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=white,format=yuv420p",
+                    "-vf", "fps=30,scale=1920:1080:flags=lanczos:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2:color=white,format=yuv420p",
                     "-c:v", "libx264", "-crf", "18", "-preset", "veryfast", "-movflags", "+faststart", tmp], check=True)
     os.replace(tmp, os.path.join(out, f"{shot}.mp4"))
     shots[shot] = {"start": frames[0]["t"], "length": round(frames[-1]["t"] + 1.0 - frames[0]["t"], 2), "frames": len(frames)}
