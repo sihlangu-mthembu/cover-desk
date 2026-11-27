@@ -1,0 +1,47 @@
+{
+ "s1-home": {
+  "start": 16.927,
+  "length": 4.85,
+  "frames": 25
+ },
+ "s2-compare": {
+  "start": 24.266,
+  "length": 146.76,
+  "frames": 7810
+ },
+ "s3-accident": {
+  "start": 174.682,
+  "length": 60.65,
+  "frames": 3055
+ },
+ "s3-after-1": {
+  "start": 243.225,
+  "length": 3.8,
+  "frames": 169
+ },
+ "s3-after-2": {
+  "start": 257.559,
+  "length": 13.83,
+  "frames": 713
+ },
+ "s3-window-1": {
+  "start": 234.395,
+  "length": 9.52,
+  "frames": 159
+ },
+ "s3-window-2": {
+  "start": 246.098,
+  "length": 12.15,
+  "frames": 219
+ },
+ "s4-open-cover": {
+  "start": 275.522,
+  "length": 15.78,
+  "frames": 59
+ },
+ "s5-close": {
+  "start": 292.98,
+  "length": 1.7,
+  "frames": 43
+ }
+}

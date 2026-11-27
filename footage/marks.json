@@ -1,0 +1,142 @@
+[
+ {
+  "name": "s1-home start",
+  "t": 16.87
+ },
+ {
+  "name": "s1-home stop (25 frames)",
+  "t": 24.18
+ },
+ {
+  "name": "s2-compare start",
+  "t": 24.24
+ },
+ {
+  "name": "profile filled",
+  "t": 32.78
+ },
+ {
+  "name": "compare sent",
+  "t": 38.45
+ },
+ {
+  "name": "compare: allowed card 1",
+  "t": 69.13
+ },
+ {
+  "name": "compare: allowed card 2",
+  "t": 71.61
+ },
+ {
+  "name": "compare: allowed card 3",
+  "t": 74.06
+ },
+ {
+  "name": "compare answered",
+  "t": 165.09
+ },
+ {
+  "name": "comparison shown",
+  "t": 174.53
+ },
+ {
+  "name": "s2-compare stop (7810 frames)",
+  "t": 174.55
+ },
+ {
+  "name": "s3-accident start",
+  "t": 174.65
+ },
+ {
+  "name": "accident notes filled",
+  "t": 185.04
+ },
+ {
+  "name": "accident sent",
+  "t": 191.62
+ },
+ {
+  "name": "accident: allowed a card",
+  "t": 229.07
+ },
+ {
+  "name": "accident: allowed a card",
+  "t": 231.1
+ },
+ {
+  "name": "s3-accident stop (3055 frames)",
+  "t": 234.36
+ },
+ {
+  "name": "s3-window-1 start",
+  "t": 234.37
+ },
+ {
+  "name": "window 1 open",
+  "t": 237.02
+ },
+ {
+  "name": "s3-window-1 stop (159 frames)",
+  "t": 243.19
+ },
+ {
+  "name": "window 1 sent",
+  "t": 243.19
+ },
+ {
+  "name": "s3-after-1 start",
+  "t": 243.2
+ },
+ {
+  "name": "s3-after-1 stop (169 frames)",
+  "t": 246.05
+ },
+ {
+  "name": "s3-window-2 start",
+  "t": 246.06
+ },
+ {
+  "name": "window 2 open",
+  "t": 248.63
+ },
+ {
+  "name": "s3-window-2 stop (219 frames)",
+  "t": 257.52
+ },
+ {
+  "name": "window 2 sent",
+  "t": 257.52
+ },
+ {
+  "name": "s3-after-2 start",
+  "t": 257.53
+ },
+ {
+  "name": "accident answered",
+  "t": 269.72
+ },
+ {
+  "name": "s3-after-2 stop (713 frames)",
+  "t": 275.38
+ },
+ {
+  "name": "s4-open-cover start",
+  "t": 275.49
+ },
+ {
+  "name": "tester done",
+  "t": 286.46
+ },
+ {
+  "name": "s4-open-cover stop (59 frames)",
+  "t": 292.78
+ },
+ {
+  "name": "s5-close start",
+  "t": 292.94
+ },
+ {
+  "name": "s5-close stop (43 frames)",
+  "t": 297.99
+ }
+]
