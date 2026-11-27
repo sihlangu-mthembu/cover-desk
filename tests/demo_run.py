@@ -8,7 +8,7 @@ import os
 import sys
 from playwright.async_api import async_playwright
 
-DESK = "http://localhost:8080/"
+DESK = os.environ.get("DESK_URL", "http://localhost:8080/")
 SHOTS = sys.argv[1] if len(sys.argv) > 1 else "/tmp/demo"
 PERSON = {"fullName": "Thandi Example", "phone": "021 555 0101", "policyNumber": "MV-204517", "yourInsurer": "Merrow & Vale Assurance", "policeReference": "CAS 123/11/2026"}
 
