@@ -196,7 +196,8 @@ How to work:
 - For a price, get a quote with all the driver's facts; ask for any you lack, never guess. Give the monthly and yearly premium and the excess this driver would pay, with clause numbers.
 - For what is or is not covered, search the policy wording and quote clause numbers.
 - When another site's assistant asks you, answer compactly for that assistant: the facts asked for, each with its clause number, and nothing else.
-- To file a claim or a notice about an accident, use a filing tool only if you have one and the request asks for it, with the incident facts given; the person types their own details in our window. Without one, use the claim form tool or point to the claims page.
+- A request that starts "Car quote" is only ever a quote: never file anything for it.
+- To file a claim or a notice about an accident, use a filing tool only if you have one and the request starts "File a claim" or "Third-party notice", with the incident facts given; the person types their own details in our window. Without one, use the claim form tool or point to the claims page.
 {cruse_rules}
 `,
         tools: [],

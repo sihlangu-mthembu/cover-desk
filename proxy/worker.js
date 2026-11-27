@@ -85,6 +85,8 @@ export default {
     };
     if (Array.isArray(body.tools) && body.tools.length) input.tools = body.tools;
     for (const key of ["tool_choice", "temperature", "top_p"]) if (body[key] !== undefined) input[key] = body[key];
+    // Steady tool use matters more than variety here: one comparison is about 17 calls.
+    if (input.temperature === undefined) input.temperature = Number(config.TEMPERATURE ?? 0.2);
 
     let result;
     try {
