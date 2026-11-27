@@ -204,10 +204,8 @@ async def main():
         await typed(page, "#ns-input", "I was rear-ended today. Please file my claim and tell the other driver's insurer.")
         await glide(page, page.locator("#ns-send"))
         mark("accident sent")
-        people = [
-            {"policyNumber": "MV-204517", "fullName": "Thandi Example", "phone": "021 555 0101", "policeReference": "CAS 123/11/2026"},
-            {"fullName": "Thandi Example", "phone": "021 555 0101", "yourInsurer": "Merrow & Vale Assurance", "yourReference": "MV-204517", "otherDriver": "Grey hatchback, driver gave name only"},
-        ]
+        claim = {"policyNumber": "MV-204517", "fullName": "Thandi Example", "phone": "021 555 0101", "policeReference": "CAS 123/11/2026"}
+        notice = {"fullName": "Thandi Example", "phone": "021 555 0101", "yourInsurer": "Merrow & Vale Assurance", "yourReference": "MV-204517", "otherDriver": "Grey hatchback, driver gave name only"}
         filed = 0
         deadline = time.time() + 300
         while filed < 2 and time.time() < deadline:
@@ -233,7 +231,8 @@ async def main():
                 await popup.wait_for_timeout(2500)
                 mark(f"window {filed + 1} open")
                 await popup.screenshot(path=f"{OUT}/stills/window-{filed + 1}.png")
-                for name, value in people[filed].items():
+                details = claim if await popup.locator("[name=policyNumber]").count() else notice
+                for name, value in details.items():
                     field = popup.locator(f"input[name={name}], textarea[name={name}]")
                     if await field.count():
                         await typed(popup, f"[name={name}]", value, 45)
